@@ -1,0 +1,23 @@
+# Tailscale-overlay Caddy config. Caddy runs inside ts-edge's network
+# namespace, so it listens only on tailscale0 (and the internal docker
+# bridge). Port 80 is not reachable from the public internet, so ACME
+# uses the Cloudflare DNS-01 challenge.
+{
+    email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+    tls {
+        dns cloudflare {env.CF_API_TOKEN}
+    }
+
+    encode zstd gzip
+
+    # web is on the `internal` docker network, which ts-edge is also
+    # attached to, so docker DNS resolves it.
+    reverse_proxy web:3000 {
+        header_up Host {host}
+        header_up X-Forwarded-Proto {scheme}
+        header_up X-Real-IP {remote_host}
+    }
+}

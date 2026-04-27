@@ -1,0 +1,22 @@
+# Public-facing Caddy config. Caddy publishes 80/443 on the host and obtains
+# a Let's Encrypt certificate via the HTTP-01 challenge by default. To switch
+# to the Cloudflare DNS-01 challenge instead (useful when port 80 is blocked
+# or you do not want to expose it), uncomment the `tls` block below and set
+# CF_API_TOKEN in your .env.
+{
+    email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+    # tls {
+    #     dns cloudflare {env.CF_API_TOKEN}
+    # }
+
+    encode zstd gzip
+
+    reverse_proxy web:3000 {
+        header_up Host {host}
+        header_up X-Forwarded-Proto {scheme}
+        header_up X-Real-IP {remote_host}
+    }
+}
